@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Growbit</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Tahoma,Arial,sans-serif;background:#0f1512;color:#fff;padding-bottom:110px}
+main{padding:16px;max-width:600px;margin:auto}
+.page{display:none}.page.active{display:block}
+h1{font-size:22px;color:#45d69a;margin-bottom:12px}
+h2{font-size:18px;margin-bottom:12px}
+.balance{background:#16503f;border-radius:20px;padding:22px;margin-bottom:12px}
+.balance b{display:block;font-size:44px;margin:6px 0}
+#msg{display:none;background:#4a3514;padding:12px;border-radius:10px;margin-bottom:12px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{font-family:inherit;cursor:pointer;color:#fff}
+.card{background:#19221e;border:1px solid #2d3b34;border-radius:16px;padding:20px 8px;font-size:15px}
+.card span{display:block;font-size:32px;margin-bottom:8px}
+.panel{background:#19221e;border-radius:16px;padding:16px;line-height:2;margin-bottom:12px}
+.btn{width:100%;border:0;background:#36c98c;color:#071b13;padding:13px;border-radius:12px;font-weight:bold;margin:8px 0}
+input{width:100%;padding:12px;background:#0f1512;border:1px solid #2d3b34;color:#fff;border-radius:10px;direction:ltr}
+.item{padding:10px 0;border-bottom:1px solid #2d3b34}
+nav{position:fixed;bottom:10px;left:8px;right:8px;display:flex;justify-content:space-around;background:#19221e;border-radius:20px;padding:10px 0}
+nav button{background:none;border:0;font-size:11px}
+nav span{display:block;font-size:21px}
+</style>
+</head>
+<body>
+<main>
+<h1>Growbit 🚀 <small id="username"></small></h1>
+<div id="msg"></div>
+
+<section id="home" class="page active">
+  <div class="balance">💰 رصيدك الحالي<b class="coins">0</b>نقاط Growbit</div>
+  <button class="btn" onclick="send({do:'reward',id:'daily'},'تم استلام الهدية 🎁')">🎁 الهدية اليومية</button>
+  <div class="grid">
+    <button class="card" onclick="showPage('watch')"><span>📺</span>مشاهدة</button>
+    <button class="card" onclick="showPage('tasks')"><span>✅</span>المهام</button>
+    <button class="card" onclick="showPage('wallet')"><span>💰</span>المحفظة</button>
+    <button class="card" onclick="showPage('friends')"><span>👥</span>الأصدقاء</button>
+    <button class="card" onclick="showPage('top')"><span>🏆</span>المتصدرون</button>
+    <button class="card" onclick="showPage('shop')"><span>🛍️</span>المتجر</button>
+    <button class="card" onclick="showPage('promo')"><span>📢</span>الترويج</button>
+    <button id="admin-card" class="card" style="display:none" onclick="openAdmin()"><span>⚙️</span>الإدارة</button>
+  </div>
+</section>
+
+<section id="watch" class="page"><h2>📺 مشاهدة الإعلانات</h2><div class="panel">قريباً.</div></section>
+<section id="tasks" class="page"><h2>✅ المهام</h2><div class="panel" id="taskList">لا توجد مهام بعد.</div></section>
+<section id="wallet" class="page"><h2>💰 المحفظة</h2>
+  <div class="balance">رصيدك<b class="coins">0</b>نقاط Growbit</div>
+  <div class="panel">السحب غير مفعل حالياً.</div></section>
+<section id="friends" class="page"><h2>👥 دعوة الأصدقاء</h2>
+  <div class="panel">عدد المدعوين: <b id="friendsCount">0</b>
+  <input id="refLink" readonly><button class="btn" onclick="copyLink()">📋 نسخ رابط الدعوة</button></div></section>
+<section id="top" class="page"><h2>🏆 المتصدرون</h2><div class="panel" id="topList">لا توجد بيانات بعد.</div></section>
+<section id="shop" class="page"><h2>🛍️ المتجر</h2><div class="panel">قريباً.</div></section>
+<section id="promo" class="page"><h2>📢 الترويج</h2><div class="panel">قريباً.</div></section>
+
+<section id="admin" class="page">
+  <h2>⚙️ لوحة الإدارة</h2>
+  <div class="panel">
+    <p>مرحباً بك في لوحة تحكم Growbit.</p>
+    <button class="btn" onclick="send({do:'admin_stats'},'تم تحديث الإحصائيات')">📊 عرض الإحصائيات</button>
+    <button class="btn" onclick="send({do:'admin_tasks'},'تم طلب المهام')">➕ إدارة المهام</button>
+    <button class="btn" onclick="send({do:'admin_shop'},'تم طلب المتجر')">🛒 مراجعة المتجر</button>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button onclick="showPage('home')"><span>🏠</span>الرئيسية</button>
+  <button onclick="showPage('watch')"><span>▶️</span>مشاهدة</button>
+  <button onclick="showPage('tasks')"><span>✅</span>المهام</button>
+  <button onclick="showPage('wallet')"><span>💰</span>المحفظة</button>
+  <button onclick="showPage('friends')"><span>👥</span>الأصدقاء</button>
+  <button onclick="showPage('promo')"><span>📢</span>الترويج</button>
+</nav>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+const $ = id => document.getElementById(id);
+if (tg) { tg.ready(); tg.expand(); }
+const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+if (user) {
+  $("username").textContent = user.first_name;
+  $("refLink").value = "t.me/GrowbitTaskBot?start=" + user.id;
+  if (user.id === 6292751964) {
+    $("admin-card").style.display = "block";
+  }
+}
+
+function showPage(id) {
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === id));
+  window.scrollTo(0, 0);
+}
+function openAdmin() {
+  if (user && user.id === 6292751964) {
+    showPage("admin");
+  } else {
+    note("غير مصرح لك بالدخول.");
+  }
+}
+function note(text) {
+  $("msg").textContent = text;
+  $("msg").style.display = "block";
+  setTimeout(() => $("msg").style.display = "none", 6000);
+}
+function add(box, tag, text, cls) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  box.appendChild(el);
+  return el;
+}
+
+async function send(payload, okText) {
+  try {
+    if (typeof tbc === "undefined") throw new Error("الاتصال بالبوت غير متوفر (tbc)");
+    const res = await tbc.call("app", payload);
+    const data = res && res.result ? res.result : res;
+    if (!data || data.coins === undefined) throw new Error((data && data.error) || "رد غير متوقع من الأمر app");
+    render(data);
+    if (data.error) note(data.error);
+    else if (okText) note(okText);
+  } catch (e) {
+    note("خطأ: " + String(e.message || e).slice(0, 200));
+  }
+}
+
+function render(data) {
+  document.querySelectorAll(".coins").forEach(el => el.textContent = data.coins);
+  $("friendsCount").textContent = data.friends_count || 0;
+
+  const tasks = $("taskList");
+  tasks.textContent = "";
+  if (!(data.tasks || []).length) tasks.textContent = "لا توجد مهام حالياً.";
+  (data.tasks || []).forEach(t => {
+    const item = add(tasks, "div", "", "item");
+    add(item, "p", t.title + " (+" + t.amount + ")" + (t.done ? " ✅" : ""));
+    if (t.done) return;
+    add(item, "button", "تحقق واستلم", "btn").onclick = () => send({do: "task", id: t.id}, "تمت المهمة ✅");
+  });
+
+  const top = $("topList");
+  top.textContent = "";
+  (data.top || []).forEach(r => add(top, "p", r.place + ". " + r.name + " : " + r.value, "item"));
+}
+
+function copyLink() {
+  $("refLink").select();
+  document.execCommand("copy");
+  note("تم نسخ رابط الدعوة.");
+}
+
+send({do: "state"});
+</script>
+</body>
+</html>
